@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Class 10 Math Paper Generator</title>
+<style>
+body{margin:0;background:#dfe6ec;color:#000;font:12pt/1.4 "Times New Roman",serif}
+.bar{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:12px;background:#1d3b53}
+.bar button,.bar input{font:15px system-ui,sans-serif;padding:9px 16px;border:0;border-radius:4px}
+.bar button{background:#f4b183;cursor:pointer}
+#paper{position:relative;box-sizing:border-box;max-width:210mm;margin:16px auto;background:#fff;padding:12mm}
+header{text-align:center;border-bottom:2px solid #000;padding-bottom:6px}
+h1{font-size:16pt;margin:0}h2{font-size:13pt;margin:14px 0 6px;display:flex;justify-content:space-between}
+.info{display:flex;justify-content:space-between;gap:10px;margin-top:8px;flex-wrap:wrap}
+ol{list-style:none;padding:0;margin:0}
+li{display:flex;gap:8px;margin:7px 0;break-inside:avoid}li b{min-width:2.6em}
+.fr{display:inline-block;vertical-align:middle;text-align:center;margin:0 2px;font-size:.92em}
+.fr span{display:block;padding:0 3px}.fr span+span{border-top:1px solid}
+.mx{display:inline-table;vertical-align:middle;margin:0 3px;border:1px solid;border-width:0 1px;border-radius:7px}
+.mx td{padding:0 5px;text-align:center}
+.wm{position:fixed;top:50%;left:50%;width:160mm;max-width:90vw;transform:translate(-50%,-50%) rotate(-35deg);text-align:center;opacity:.11;pointer-events:none;z-index:2;font-weight:bold}
+.wm div:first-child{font-size:42pt}.wm div{font-size:17pt}
+@page{size:A4;margin:12mm}
+@media print{body{background:#fff}.bar{display:none}#paper{margin:0;padding:0;max-width:none}}
+</style></head><body>
+<div class="bar">
+<input id="title" value="Mathematics 10th: Short Questions Test" size="36" aria-label="Paper title">
+<button id="new">Generate new paper</button>
+<button onclick="window.print()">Save as PDF (A4)</button>
+</div>
+<div class="wm" id="wm"></div>
+<main id="paper"></main>
+<script src="questions.js"></script>
+<script>
+const TEACHER="Wajid Zubair", POST="SST (Math & Physics)";
+const SCHOOL="Govt. Ordnance Public High School Kala Jhelum";
+const SECTIONS=[[1,2,3,4],[5,6,7,8],[9,10,11,12]];
+const THREE=[2,6,11]; // units that give 3 questions
+
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const format=s=>s.replace(/&/g,"&amp;").replace(/</g,"&lt;")
+ .replace(/\{([^}]*)\}/g,(m,t)=>'<table class="mx">'+t.split(";").map(r=>"<tr>"+r.split(",").map(c=>"<td>"+c+"</td>").join("")+"</tr>").join("")+"</table>")
+ .replace(/\[([^\]|]+)\|([^\]]+)\]/g,'<span class="fr"><span>$1</span><span>$2</span></span>');
+
+// Picks n different questions, from different groups where possible
+function pick(unit,n){
+ const groups=shuffle(QUESTION_BANK[unit].map(g=>shuffle(g.length==1?[g[0]]:g.slice(1).map(p=>g[0].replace("§",()=>p)))));
+ const out=[];
+ for(let r=0;out.length<n;r++) for(const g of groups){ if(out.length<n&&g[r]&&!out.includes(g[r])) out.push(g[r]); }
+ return out;
+}
+const ROMAN=["i","ii","iii","iv","v","vi","vii","viii","ix"];
+function generate(){
+ let html=`<header><h1>${SCHOOL}</h1><div id="t"></div>
+ <div class="info"><span>Name: ______________</span><span>Roll No: ______</span><span>Section: ____</span><span>Total Marks: 36</span></div></header>`;
+ SECTIONS.forEach((units,s)=>{
+  const list=units.flatMap(u=>pick(u,THREE.includes(u)?3:2));
+  html+=`<h2><span>Q.${s+1} Write short answers to any six of the following.</span><span>6 × 2 = 12</span></h2><ol>`+
+   list.map((q,i)=>`<li><b>(${ROMAN[i]})</b><div>${format(q)}</div></li>`).join("")+"</ol>";
+ });
+ document.getElementById("paper").innerHTML=html;
+ setTitle();
+}
+function setTitle(){document.getElementById("t").textContent=document.getElementById("title").value}
+document.getElementById("wm").innerHTML=`<div>${TEACHER}</div><div>${POST}</div><div>${SCHOOL}</div>`;
+document.getElementById("new").onclick=generate;
+document.getElementById("title").oninput=setTitle;
+generate();
+</script></body></html>
